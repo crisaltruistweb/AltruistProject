@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Definition
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidPaymentRequest(data) {
+      return data.keys().hasAll(['tierName', 'price', 'method', 'status', 'createdAt']) &&
+             data.keys().size() >= 5 && data.keys().size() <= 7 &&
+             data.tierName is string && data.tierName.size() <= 100 &&
+             data.price is string && data.price.size() <= 50 &&
+             data.method in ['card', 'apple', 'google', 'revolut', 'stripe'] &&
+             data.status in ['pending', 'completed', 'failed'] &&
+             data.createdAt == request.time &&
+             ( !('cardholderName' in data) || (data.cardholderName is string && data.cardholderName.size() <= 200) ) &&
+             ( !('paymentIntentId' in data) || (data.paymentIntentId is string && data.paymentIntentId.size() <= 200) );
+    }
+
+    match /paymentRequests/{requestId} {
+      // Anyone can create a payment request (anonymous users included) to simulate inquiries
+      allow create: if isValidId(requestId) && isValidPaymentRequest(incoming());
+      
+      // Since there's no auth, we restrict reads and updates
+      allow read, update, delete: if false;
+    }
+  }
+}

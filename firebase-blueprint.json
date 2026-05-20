@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "A record of a payment attempt or request",
+      "type": "object",
+      "properties": {
+        "tierName": {
+          "type": "string",
+          "description": "Name of the pricing tier selected"
+        },
+        "price": {
+          "type": "string",
+          "description": "Formatted price string"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["card", "apple", "google", "revolut"],
+          "description": "Payment method chosen"
+        },
+        "cardholderName": {
+          "type": "string",
+          "description": "Name on the card (if applicable)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed", "failed"],
+          "description": "Current status of the payment"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of creation"
+        }
+      },
+      "required": ["tierName", "price", "method", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "paymentRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentRequest"
+      },
+      "description": "Stores user payment requests."
+    }
+  }
+}
